@@ -8,7 +8,7 @@ chooseFiles(bool multi, bool save = false,
   auto hr = CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog,
                              nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&d));
   if (FAILED(hr))
-    throw std::runtime_error("Windows file dialog unavailable");
+    throw std::runtime_error("ファイル選択画面を開けませんでした。");
   DWORD flags = 0;
   d->GetOptions(&flags);
   d->SetOptions(flags | FOS_FORCEFILESYSTEM |

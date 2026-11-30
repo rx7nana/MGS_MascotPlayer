@@ -289,7 +289,7 @@ class Broker {
   J execute(const J &r) {
     auto a = r.at("args");
     auto name = a.at(0).get<std::string>();
-    if(name=="vgm-start")return vgm->start(std::filesystem::path(wide(a.at(1))),a.at(2).get<std::string>());
+    if(name=="vgm-start")return vgm->start(std::filesystem::path(wide(a.at(1))),a.at(2).get<std::string>(),120000,a.size()>3?a.at(3).get<bool>():false);
     if(name=="vgm-status")return vgm->status(a.at(1).get<std::string>());
     if(name=="vgm-read")return vgm->read(a.at(1).get<std::string>(),a.at(2).get<uint64_t>(),a.at(3).get<size_t>());
     if(name=="vgm-cancel")return vgm->stop(a.size()>1?a.at(1).get<std::string>():std::string());
@@ -303,7 +303,7 @@ class Broker {
     if(name=="read-vgm"){
       auto p=std::filesystem::path(wide(a.at(1)));std::ifstream f(p,std::ios::binary);if(!f)throw std::runtime_error("VGMファイルを開けません");
       auto size=std::filesystem::file_size(p);if(size<64||size>2ULL*1024*1024*1024)throw std::runtime_error("VGMサイズが不正です（上限2GiB）");
-      std::vector<unsigned char> head(64);f.read((char*)head.data(),64);if(std::string((char*)head.data(),4)!="Vgm ")throw std::runtime_error("VGMヘッダーが不正です。VGZはこのUI検証版の対象外です");
+      std::vector<unsigned char> head(64);f.read((char*)head.data(),64);if(std::string((char*)head.data(),4)!="Vgm ")throw std::runtime_error("VGM形式として読み込めませんでした。このバージョンは非圧縮のVGMに対応しています。");
       auto u=[&](size_t n){return uint32_t(head[n])|(uint32_t(head[n+1])<<8)|(uint32_t(head[n+2])<<16)|(uint32_t(head[n+3])<<24);};
       if(uint64_t(u(4))+4!=size||u(8)<0x100||u(8)>0x171)throw std::runtime_error("VGMのサイズ宣言・バージョンが不正です");
       StreamingHash hash;f.seekg(0);std::vector<unsigned char> chunk(65536);while(f){f.read((char*)chunk.data(),chunk.size());auto n=f.gcount();if(n){auto part=chunk;part.resize(size_t(n));hash.update(part);}}if(!f.eof())throw std::runtime_error("VGM読み込みに失敗しました");

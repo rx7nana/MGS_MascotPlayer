@@ -1,3 +1,4 @@
+import {finishWorklet,bounded} from '../../../audio-lifecycle.js';
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -109,10 +110,11 @@ class WorkletRenderer {
         if (seq != null) {
             const completer = this._completerMap[seq];
             delete this._completerMap[seq];
-            completer(ev.data);
+            if (completer) completer(ev.data);
         }
     }
     _request(req, transfer = []) {
+        if (this._closing && req.type !== "dispose") return Promise.reject(Error("Audio output is closing"));
         const seq = this._seq++;
         this._node.port.postMessage(Object.assign({ seq }, req), transfer);
         // const start = Date.now();
@@ -127,6 +129,7 @@ class WorkletRenderer {
                     reject(e.error);
                 }
             };
+            this._completerMap[seq].cancel = reject;
         });
     }
     connect(destination) {
@@ -138,7 +141,7 @@ class WorkletRenderer {
     play(input) {
         return __awaiter(this, void 0, void 0, function* () {
             if (this._state == "playing" || this._state == "paused") {
-                yield this._request({ type: "abort" });
+                yield bounded(this._request({ type: "abort" }), 2500, "audio abort");
             }
             yield this._request({ type: "play", inputPort: input }, [input]);
             this.setState("playing");
@@ -170,20 +173,13 @@ class WorkletRenderer {
             // "stopped" must be abortable too: the worklet keeps running (and posting
             // progress) after it drains the buffer, until it receives an abort.
             if (this._state == "playing" || this._state == "paused" || this._state == "stopped") {
-                yield this._request({ type: "abort" });
+                yield bounded(this._request({ type: "abort" }), 2500, "audio abort");
                 this.setState("aborted");
             }
         });
     }
-    dispose() {
-        return __awaiter(this, void 0, void 0, function* () {
-            yield this._request({ type: "dispose" });
-            this.setState("disposed");
-            if (isChrome) {
-                console.warn(`StreamerWorkletController.dispose: This operation may cause memory-leak on Chrome since Chrome will not release the AudioWorklet after the tied AudioContext is closed. See: https://bugs.chromium.org/p/chromium/issues/detail?id=1298955`);
-            }
-        });
-    }
+    dispose() { return finishWorklet(this); }
+
 }
 class ScriptRenderer {
     constructor(audioContext, numberOfChannels) {

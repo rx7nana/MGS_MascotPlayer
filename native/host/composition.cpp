@@ -1,3 +1,4 @@
+#include "renderer-identity.hpp"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -102,13 +103,9 @@ void startupError(const std::wstring &text) {
   startupFailure = text;
   PostMessageW(hwnd, WM_APP + 99, 0, 0);
 }
-void postJson(const json &v) {
-  auto text = wide(v.dump());
-  if (web)
-    web->PostWebMessageAsJson(text.c_str());
-  if (settingsWeb)
-    settingsWeb->PostWebMessageAsJson(text.c_str());
-}
+void message(const std::string &text);
+#include "webview-trust.hpp"
+void postJson(const json &v) { trusted_webview::post(v); }
 void event(const std::string &name, const json &data = nullptr) {
   postJson({{"kind", "event"}, {"name", name}, {"data", data}});
 }
@@ -856,9 +853,9 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   if(m==WM_SIZE && h==hwnd && ctl) updateDpiController(h,ctl);
   if (h == settingsHwnd) {
     if (m == WM_CLOSE) {
-      if (settingsWeb)
-        settingsWeb->PostWebMessageAsJson(
-            L"{\"kind\":\"event\",\"name\":\"settings-close\",\"data\":null}");
+      if (trusted_webview::current(bridge_security::Page::Settings))
+        trusted_webview::send(bridge_security::Page::Settings,
+            {{"kind", "event"}, {"name", "settings-close"}, {"data", nullptr}});
       else
         DestroyWindow(h);
       return 0;
@@ -870,6 +867,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       return 0;
     }
     if (m == WM_DESTROY) {
+      trusted_webview::invalidate(bridge_security::Page::Settings);
       settingsLoaded = false;
       for (auto &id : settingsRequests)
         postJson({{"kind", "reply"},
@@ -1047,6 +1045,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     endDrop("close");
   }
   if (m == WM_DESTROY) {
+    trusted_webview::invalidate(bridge_security::Page::Main);
     if (settingsHwnd)
       DestroyWindow(settingsHwnd);
     nativeBroker.reset();
@@ -1127,21 +1126,11 @@ void openSettings() {
             GetClientRect(settingsHwnd, &r);
             c->put_Bounds(r);
             installDpiPolicy(settingsHwnd,c);
-            preventFileNavigation(settingsWeb);
+            if (!trusted_webview::install(settingsWeb, bridge_security::Page::Settings)) {
+              DestroyWindow(settingsHwnd);
+              return E_FAIL;
+            }
             c->put_IsVisible(TRUE);
-            auto mh = new MH([](ICoreWebView2 *,
-                                ICoreWebView2WebMessageReceivedEventArgs *a) {
-              LPWSTR p = nullptr;
-              a->TryGetWebMessageAsString(&p);
-              if (p) {
-                message(utf8(p));
-                CoTaskMemFree(p);
-              }
-              return S_OK;
-            });
-            EventRegistrationToken t;
-            settingsWeb->add_WebMessageReceived(mh, &t);
-            mh->Release();
             ICoreWebView2_3 *w3 = nullptr;
             settingsWeb->QueryInterface(__uuidof(ICoreWebView2_3),
                                         (void **)&w3);
@@ -1268,7 +1257,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR, int) {
   try {
     selectDataRoot();
   } catch (const std::exception &e) {
-    MessageBoxW(nullptr, wide(e.what()).c_str(),
+    MessageBoxW(nullptr, L"アプリを開始できませんでした。展開したファイルと設定保存先のアクセス権を確認してください。",
                 L"MGS_MascotPlayer 設定保存先エラー", MB_OK | MB_ICONERROR);
     return 2;
   }
@@ -1285,7 +1274,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR, int) {
     if (settingsSource == "defaults")
       saveConfig();
   } catch (const std::exception &e) {
-    MessageBoxW(nullptr, wide(e.what()).c_str(),
+    MessageBoxW(nullptr, L"アプリを開始できませんでした。展開したファイルと設定保存先のアクセス権を確認してください。",
                 L"MGS_MascotPlayer 設定読込／保存エラー", MB_OK | MB_ICONERROR);
     return 2;
   }
@@ -1402,7 +1391,10 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR, int) {
         motionResource();
         registerKeys();
         installDpiPolicy(hwnd,ctl);
-        preventFileNavigation(web);
+        if (!trusted_webview::install(web, bridge_security::Page::Main)) {
+          startupError(L"画面の安全な初期化に失敗しました。");
+          return E_FAIL;
+        }
         updateDpiController(hwnd,ctl);
         ctl->put_IsVisible(TRUE);
         ICoreWebView2Controller2 *c2 = nullptr;
@@ -1413,20 +1405,6 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR, int) {
         }
         comp->put_RootVisualTarget(visual);
         dc->Commit();
-        auto mh = new MH(
-            [](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *a) {
-              LPWSTR s = nullptr;
-              a->TryGetWebMessageAsString(&s);
-              if (s) {
-                std::wstring ws(s);
-                message(utf8(ws));
-                CoTaskMemFree(s);
-              }
-              return S_OK;
-            });
-        EventRegistrationToken token;
-        web->add_WebMessageReceived(mh, &token);
-        mh->Release();
         ICoreWebView2_3 *w3 = nullptr;
         web->QueryInterface(__uuidof(ICoreWebView2_3), (void **)&w3);
         if (w3) {

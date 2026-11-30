@@ -79,21 +79,3 @@ void installDpiPolicy(HWND h, ICoreWebView2Controller *controller) {
   fitDpiWindow(h); updateDpiController(h,controller);
 }
 
-void preventFileNavigation(ICoreWebView2 *target) {
-  auto nav=new Handler<ICoreWebView2NavigationStartingEventHandler,
-      ICoreWebView2*,ICoreWebView2NavigationStartingEventArgs*>(
-      [](ICoreWebView2*,ICoreWebView2NavigationStartingEventArgs*a) {
-    LPWSTR uri=nullptr; a->get_Uri(&uri);
-    if(uri) { if(_wcsnicmp(uri,L"file:",5)==0) {a->put_Cancel(TRUE);log("file-navigation-blocked");} CoTaskMemFree(uri); }
-    return S_OK;
-  });
-  auto nw=new Handler<ICoreWebView2NewWindowRequestedEventHandler,
-      ICoreWebView2*,ICoreWebView2NewWindowRequestedEventArgs*>(
-      [](ICoreWebView2*,ICoreWebView2NewWindowRequestedEventArgs*a) {
-    LPWSTR uri=nullptr; a->get_Uri(&uri);
-    if(uri) { if(_wcsnicmp(uri,L"file:",5)==0) {a->put_Handled(TRUE);log("file-window-blocked");} CoTaskMemFree(uri); }
-    return S_OK;
-  });
-  EventRegistrationToken nt,wt; target->add_NavigationStarting(nav,&nt);
-  target->add_NewWindowRequested(nw,&wt);nav->Release();nw->Release();
-}

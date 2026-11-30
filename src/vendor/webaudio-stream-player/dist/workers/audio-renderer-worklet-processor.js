@@ -87,13 +87,20 @@ export class AudioRendererWorkletProcessor extends AudioWorkletProcessor {
                     this._reset();
                     this.port.onmessage = null;
                     this._setState("disposed");
-                    return;
+                    // ACK only after a render callback has taken the terminal path.
+                    return new Promise(resolve => { this._disposeResolve = resolve; });
             }
         });
     }
+    _finishDisposal(outputs) {
+        const resolve = this._disposeResolve;
+        this._disposeResolve = null;
+        if (resolve) resolve({frame: currentFrame, rate: sampleRate, quantum: outputs[0]?.[0]?.length || 128});
+        return false;
+    }
     process(inputs, outputs) {
         if (this._state == "disposed") {
-            return false;
+            return this._finishDisposal(outputs);
         }
         // In "stopped" (stream fulfilled and drained) idle silently: don't advance
         // the read position or post progress. Still return true — returning false

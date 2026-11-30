@@ -5,7 +5,7 @@ class ObservedRenderer extends AudioRendererWorkletProcessor {
  resetStats(){this.underruns=0;this.missingSamples=0;this.firstNonzeroContext=null;this.firstNonzeroSourceFrame=null;this.firstPCMValue=null;this.lastNonzeroContext=null;this.lastStat='';this.stalled=false;this.resumedFromStarvation=false;}
  async _onCommand(cmd){const result=await super._onCommand(cmd);if(cmd.type==='play'){this.resetStats();this._setState('paused');}return result;}
  process(inputs,outputs){
-  if(this._state==='disposed')return false;const s=this._buffer.stat,n=outputs[0][0].length,available=Math.max(0,s.bufferedFrames-s.currentFrame);this.resumedFromStarvation=false;
+  if(this._state==='disposed')return this._finishDisposal(outputs);const s=this._buffer.stat,n=outputs[0][0].length,available=Math.max(0,s.bufferedFrames-s.currentFrame);this.resumedFromStarvation=false;
   if(this._state==='playing'&&this._buffer._primed&&!this._buffer.isFulFilled&&available<n){if(!this.stalled)this.underruns++;this.missingSamples+=n-available;this.stalled=true;this.port.postMessage({type:'progress',stat:s});return true;}
   if(this.stalled&&this._state==='playing'&&available<this._buffer._prerollFrames&&!this._buffer.isFulFilled){this.port.postMessage({type:'progress',stat:s});return true;}
   if(this.stalled){this.stalled=false;this.resumedFromStarvation=true;}

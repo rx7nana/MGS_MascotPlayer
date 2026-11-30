@@ -1,0 +1,6 @@
+Bundled MSX VGM renderer. No libvgm, VGMPlay, MDPlayer or MDSound code is linked.
+
+Independent parser, file/process adapters and renderer: Copyright (c) 2026 rx7nana, MIT (LICENSE).
+Unmodified emu2149, emu2413, emu2212 c/h files: Mitsutaka Okazaki, MIT. All original header years and LICENSE years retained; see licenses/renderer-emu2149-LICENSE.txt, renderer-emu2413-LICENSE.txt and renderer-emu2212-LICENSE.txt. Source originals are retained under renderer-source/vendor/*/LICENSE.
+Shared-load resistance parameters and model: MAME ay8910.cpp, Copyright Couriersud, BSD-3-Clause; see licenses/ay-shared-BSD.txt. Both AY8910 and YM2149 parameter sets are adapted by our new wrapper; emulator source files are unchanged.
+Statically linked LLVM MinGW runtime components: libc++, libc++abi, libunwind, compiler-rt (Apache-2.0 WITH LLVM-exception and applicable notices), MinGW-w64 and winpthreads. See all licenses/*.txt.

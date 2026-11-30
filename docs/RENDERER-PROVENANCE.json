@@ -1,0 +1,83 @@
+[
+  {
+    "component": "emu2149",
+    "commit": "441f3dc295a9b82db16921461f0678b483db8304",
+    "file": "emu2149.c",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2149/441f3dc295a9b82db16921461f0678b483db8304/emu2149.c",
+    "sha256": "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
+    "adoptedSHA256": "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
+    "unchanged": true
+  },
+  {
+    "component": "emu2149",
+    "commit": "441f3dc295a9b82db16921461f0678b483db8304",
+    "file": "emu2149.h",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2149/441f3dc295a9b82db16921461f0678b483db8304/emu2149.h",
+    "sha256": "58acf90feeb2ee07cb85af2b2df9e034cb45a385fffcd826410dd06577127044",
+    "adoptedSHA256": "58acf90feeb2ee07cb85af2b2df9e034cb45a385fffcd826410dd06577127044",
+    "unchanged": true
+  },
+  {
+    "component": "emu2149",
+    "commit": "441f3dc295a9b82db16921461f0678b483db8304",
+    "file": "LICENSE",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2149/441f3dc295a9b82db16921461f0678b483db8304/LICENSE",
+    "sha256": "e0db14654c1f977ec384c3fad3baf6e1f4d21c8369946823bbb6d4e06ebc372b",
+    "adoptedSHA256": "e0db14654c1f977ec384c3fad3baf6e1f4d21c8369946823bbb6d4e06ebc372b",
+    "unchanged": true
+  },
+  {
+    "component": "emu2413",
+    "commit": "a1d5120903b75f93d3eb7690e34a29c0b4add903",
+    "file": "emu2413.c",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2413/a1d5120903b75f93d3eb7690e34a29c0b4add903/emu2413.c",
+    "sha256": "35d492c180320bd473ece0fddca771ef54d9b25884a094468560f865f540abe5",
+    "adoptedSHA256": "35d492c180320bd473ece0fddca771ef54d9b25884a094468560f865f540abe5",
+    "unchanged": true
+  },
+  {
+    "component": "emu2413",
+    "commit": "a1d5120903b75f93d3eb7690e34a29c0b4add903",
+    "file": "emu2413.h",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2413/a1d5120903b75f93d3eb7690e34a29c0b4add903/emu2413.h",
+    "sha256": "24d132a37fbc28426d24db90954f723b477d37277aae03db77c7dac8c4a637e3",
+    "adoptedSHA256": "24d132a37fbc28426d24db90954f723b477d37277aae03db77c7dac8c4a637e3",
+    "unchanged": true
+  },
+  {
+    "component": "emu2413",
+    "commit": "a1d5120903b75f93d3eb7690e34a29c0b4add903",
+    "file": "LICENSE",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2413/a1d5120903b75f93d3eb7690e34a29c0b4add903/LICENSE",
+    "sha256": "8fb093f26ed0d78c8ca033bbec7063ac5b34c5d2475e6bd121d03ccfaaf2355f",
+    "adoptedSHA256": "8fb093f26ed0d78c8ca033bbec7063ac5b34c5d2475e6bd121d03ccfaaf2355f",
+    "unchanged": true
+  },
+  {
+    "component": "emu2212",
+    "commit": "e1735c83707e6ee739a123476344659f7fa9fb18",
+    "file": "emu2212.c",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2212/e1735c83707e6ee739a123476344659f7fa9fb18/emu2212.c",
+    "sha256": "ef9c60dd383e30be309a8ece4c55040678dc6ae40a71595217c4ad2467a53ef5",
+    "adoptedSHA256": "ef9c60dd383e30be309a8ece4c55040678dc6ae40a71595217c4ad2467a53ef5",
+    "unchanged": true
+  },
+  {
+    "component": "emu2212",
+    "commit": "e1735c83707e6ee739a123476344659f7fa9fb18",
+    "file": "emu2212.h",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2212/e1735c83707e6ee739a123476344659f7fa9fb18/emu2212.h",
+    "sha256": "00cab58bf3fb5a78d59cad445c92d23d8ba57787cd20fd8207a6e5526dbbec67",
+    "adoptedSHA256": "00cab58bf3fb5a78d59cad445c92d23d8ba57787cd20fd8207a6e5526dbbec67",
+    "unchanged": true
+  },
+  {
+    "component": "emu2212",
+    "commit": "e1735c83707e6ee739a123476344659f7fa9fb18",
+    "file": "LICENSE",
+    "url": "https://raw.githubusercontent.com/digital-sound-antiques/emu2212/e1735c83707e6ee739a123476344659f7fa9fb18/LICENSE",
+    "sha256": "e0db14654c1f977ec384c3fad3baf6e1f4d21c8369946823bbb6d4e06ebc372b",
+    "adoptedSHA256": "e0db14654c1f977ec384c3fad3baf6e1f4d21c8369946823bbb6d4e06ebc372b",
+    "unchanged": true
+  }
+]

@@ -75,7 +75,35 @@ body.set-page[data-window="settings"] label.row{border-bottom:0!important}
 .playlist-grid #songs input[type=number]{width:62px;height:25px;padding:2px 4px;font-size:13px;min-width:0}
 .readonly-bpm{color:#82909b}.playlist-grid #songs input:focus-visible{outline-offset:-1px}
 
-.playlist-grid #songs input::-webkit-inner-spin-button{opacity:1}
+/* BPM spinner arrows: hidden at rest, visible only while hovering. */
+.playlist-grid #songs input[type=number]::-webkit-inner-spin-button,
+.motion-table input[type=number]::-webkit-inner-spin-button{opacity:0}
+.playlist-grid #songs input[type=number]:hover::-webkit-inner-spin-button,
+.motion-table input[type=number]:hover::-webkit-inner-spin-button{opacity:1}
 
 /* Match the existing playlist actions-to-grid gap without changing columns. */
 .playlist-grid + label.row{margin-top:7px}
+
+/* Five complete rows in both lists; CSS pixels scale with the display. */
+.song-heading{height:35px;align-items:center;padding-top:0;padding-bottom:0}
+.playlist-grid #songs{height:205px;padding:0 3px}
+.playlist-grid #songs .song-row{height:41px;min-height:41px;padding-top:3px;padding-bottom:3px}
+.playlist-grid #songs input[type=number]{height:31px}
+.motion-table{height:242px;padding:0;overflow-y:scroll;overflow-x:hidden;scrollbar-gutter:stable}
+.motion-table table{min-width:0;width:100%;table-layout:fixed;border-spacing:0}
+.motion-table thead{position:sticky;top:0;background:var(--ui-base,#102033);z-index:1}
+.motion-table th{height:35px;padding:0 7px}
+.motion-table tbody tr,.motion-table td{height:41px;padding-top:0;padding-bottom:0}
+.motion-table .motion-filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:normal}
+.motion-table input[type=number]{height:31px}
+
+/* Fixed headings sit outside the scrollable motion rows, like the playlist. */
+.motion-table{overflow:hidden;scrollbar-gutter:auto}
+.motion-table colgroup{display:none}
+#content .motion-table table{display:block;min-width:0}
+.motion-table thead{display:block;height:35px;position:static;overflow:hidden;scrollbar-gutter:stable}
+.motion-table tbody{display:block;height:205px;overflow-y:scroll;overflow-x:hidden;scrollbar-gutter:stable}
+.motion-table tr{display:grid;grid-template-columns:minmax(0,1fr) 90px 65px 110px}
+.motion-table thead tr{height:35px}
+.motion-table th,.motion-table td{min-width:0;display:flex;align-items:center}
+.motion-table .motion-filename{display:block;line-height:40px}

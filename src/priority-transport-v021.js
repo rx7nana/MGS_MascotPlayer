@@ -43,7 +43,6 @@ function installPriorityTransport(audio) {
   const RATE = 48e3, LEAD = 24576, PREROLL = 7200;
   audio.cacheRanges = [];
   audio.rendererRanges = [];
-  audio.priorityMetrics = [];
   const originalReceive = audio.receive;
   audio.receive = function(m) {
     if (this.variant === "A") return originalReceive.call(this, m);
@@ -67,10 +66,6 @@ function installPriorityTransport(audio) {
       this.compileResult = { ...m.info.compile, metadata: m.info.metadata };
     }
     if (m.restoredRows) this.index?.append(m.restoredRows);
-    if (m.priorityMetric) {
-      this.priorityMetrics.push(m.priorityMetric);
-      if (this.priorityMetrics.length > 200) this.priorityMetrics.shift();
-    }
     if (m.endKnown && this.song) {
       this.song.frames = m.endKnown.frames;
       this.song.seconds = m.endKnown.frames / RATE;
@@ -114,16 +109,20 @@ function installPriorityTransport(audio) {
   const originalContext = audio.ensureContext;
   audio.ensureContext = async function() {
     await originalContext.call(this);
-    if (this.priorityRenderer === this.renderer) return;
-    this.priorityRenderer = this.renderer;
-    this.renderer.addEventListener("progress", ({ detail }) => {
-      if (detail.cacheRanges) this.rendererRanges = detail.cacheRanges;
-    });
+    const renderer = this.renderer;
+    if (!renderer || this.priorityRenderer === renderer) return;
+    if (this.priorityRenderer && this.priorityProgressListener)
+      this.priorityRenderer.removeEventListener("progress", this.priorityProgressListener);
+    this.priorityRenderer = renderer;
+    this.priorityProgressListener = ({ detail }) => {
+      if (this.renderer === renderer && detail.cacheRanges) this.rendererRanges = detail.cacheRanges;
+    };
+    renderer.addEventListener("progress", this.priorityProgressListener);
   };
   audio.waitBuffered = async function(sample, version) {
     const request = this.request, end = performance.now() + 3e4;
     const cached = () => containsRange(this.cacheRanges, Math.min(sample, this.song?.frames || 0), Math.min(sample + PREROLL, this.song?.frames || 0));
-    if (!cached()) await host.prepared("priority", { sample, version }, request);
+    // Startup may wait for its original pre-read. Seek admission is checked before mutation.
     while (!cached() || this.pipeReady && !containsRange(this.rendererRanges, Math.min(sample, this.song?.frames || 0), Math.min(sample + PREROLL, this.song?.frames || 0))) {
       if (version !== this.seekVersion || request !== this.request) return false;
       if (this.error) throw Error(this.error);
@@ -134,6 +133,7 @@ function installPriorityTransport(audio) {
   };
   const originalPlay = audio.play;
   audio.play = async function() {
+    if (this.releasing) { await this.releasing; return { cancelled: true }; }
     if (this.variant === "A") return originalPlay.call(this);
     if (this.ready) await this.readyPromise;
     while (this.seekTask) {
@@ -147,7 +147,7 @@ function installPriorityTransport(audio) {
       const r = await this.compile(this.currentFile);
       if (r.cancelled) return;
     }
-    if (!this.song) throw Error("先にMMLを選択してください");
+    if (!this.song) throw Error("先に曲を選択してください");
     const life = this.lifecycle, begin = performance.now();
     await this.ensureContext();
     if (life !== this.lifecycle) return;
@@ -189,11 +189,6 @@ function installPriorityTransport(audio) {
       this.position = this.frozen = this.song.seconds;
       queueMicrotask(() => this.onEnded?.());
     }
-    if (this.mode === "playing" && performance.now() - (this.priorityDemandAt || 0) > 500) {
-      this.priorityDemandAt = performance.now();
-      host.prepared("priority-demand", Math.round(this.position * RATE), this.request).catch(() => {
-      });
-    }
     return result;
   };
   const originalCancel = audio.cancel;
@@ -204,7 +199,7 @@ function installPriorityTransport(audio) {
   };
   const originalSnapshot = audio.snapshot;
   audio.snapshot = function() {
-    return { ...originalSnapshot.call(this), cacheRanges: this.cacheRanges, rendererRanges: this.rendererRanges, priorityMetrics: this.priorityMetrics };
+    return { ...originalSnapshot.call(this), cacheRanges: this.cacheRanges, rendererRanges: this.rendererRanges };
   };
 }
 export {

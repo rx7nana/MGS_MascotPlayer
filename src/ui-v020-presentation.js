@@ -55,6 +55,7 @@ function installV020Presentation(audio, getConfig) {
   };
   const seekOriginal = audio.seek;
   audio.seek = function(seconds) {
+    if (!this.canSeek(seconds).accepted) { seek.value=this.position; return Promise.resolve({accepted:false}); }
     const current = { id: ++sequence, started: performance.now(), target: Number(seconds), version: this.seekVersion + 1, request: this.request };
     waiting = current;
     let result;

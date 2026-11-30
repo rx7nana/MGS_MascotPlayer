@@ -5,7 +5,7 @@ import { readMgsHeader } from "./mgs-analysis-port.js";
 import { mergeRanges, containsRange } from "./pcm-ranges-v022.js";
 let rpcId = 0;
 const pending = /* @__PURE__ */ new Map(), contexts = /* @__PURE__ */ new Set(), history = [];
-let started = false, cancelled = false, pendingPriority = null, requestSerial = 0, playbackDemandSample = 0, config, file, meta, limit, fades, endFrames;
+let started = false, cancelled = false, config, file, meta, limit, fades, endFrames;
 let ranges = [], rowCount = 0, nativeCpuMillis = 0, nativeRssMax = 0, endAnnounced = false;
 function native(...args) {
   return new Promise((resolve, reject) => {
@@ -25,11 +25,6 @@ onmessage = (e) => {
     return;
   }
   if (m.cancel) cancelled = true;
-  if (m.priority) {
-    pendingPriority = { ...m.priority, serial: ++requestSerial };
-    playbackDemandSample = m.priority.sample;
-  }
-  if (m.priorityDemand !== void 0) playbackDemandSample = m.priorityDemand;
   if (m.start && !started) {
     started = true;
     ({ file, config } = m.start);
@@ -154,40 +149,6 @@ async function step(c) {
     flush(c);
   }
 }
-async function restore(target, encoding, bg) {
-  flush(bg);
-  const serial = target.serial, begin = performance.now(), c = await create(encoding);
-  const durationFade = Math.max(0, limit - fades), sample = Math.min(limit, Math.max(0, target.sample));
-  let offset = sample < durationFade ? Math.floor(sample / 1024) * 1024 : durationFade + Math.floor((sample - durationFade) / 1024) * 1024;
-  while (c.position < offset && !cancelled && pendingPriority?.serial === serial) {
-    const b = await native("advance", c.id, Math.min(479232, offset - c.position), limit, meta.values.loop, fades);
-    const raw = b.rawRows.split("\n").filter(Boolean).map((x) => JSON.parse(x)), state = raw.at(-1);
-    if (state?.kind !== "advance-state") throw Error("Missing priority state confirmation");
-    const previous = c.position;
-    c.position = state.sample;
-    c.fadeAt = state.fadeAt;
-    c.reason = state.reason;
-    c.done = state.ended;
-    c.loops = b.loops;
-    if (c.fadeAt !== null && c.reason === "loop") offset = Math.floor(sample / 1024) * 1024;
-    const rows = compact(c, b.rawRows);
-    if (rows.length) postMessage({ restoredRows: rows });
-    if (c.done) {
-      knownEnd(c);
-      break;
-    }
-    if (c.position === previous && c.position < offset) throw Error("Priority replay did not reach a canonical block boundary");
-  }
-  if (cancelled || pendingPriority?.serial !== serial) {
-    await destroy(c);
-    return null;
-  }
-  c.priority = target;
-  c.restoreMillis = performance.now() - begin;
-  c.readyBegin = performance.now();
-  postMessage({ priorityMetric: { version: target.version, sample: target.sample, restoreMillis: c.restoreMillis, offset: c.position, phase: "restored" } });
-  return c;
-}
 async function run({ encoding = "AUTO", mode = "B" }) {
   if (mode !== "B" && mode !== "C") throw Error("Invalid variant");
   const begin = performance.now();
@@ -195,7 +156,7 @@ async function run({ encoding = "AUTO", mode = "B" }) {
   if (isMgs) readMgsHeader(input);
   const text = isMgs ? "" : decodeMml(input, encoding);
   meta = resolveMetadata(text, config.playerDefaults);
-  if (meta.specified.cpu !== void 0 && meta.values.cpu !== 0) meta.warnings.push("cpuは調査待ちのため記録のみ。エミュレーションは既定値0を使用");
+  if (meta.specified.cpu !== void 0 && meta.values.cpu !== 0) meta.warnings.push("このバージョンではcpu指定を適用しません。");
   const readMillis = performance.now() - begin;
   postMessage({ progress: 0, phase: "compile", meta });
   const compileBegin = performance.now(), bg = await create(encoding), compileMillis = performance.now() - compileBegin;
@@ -204,35 +165,16 @@ async function run({ encoding = "AUTO", mode = "B" }) {
   endFrames = limit;
   fades = Math.round(meta.values.fade * 48e3);
   postMessage({ info: { rate: 48e3, frames: limit, seconds: limit / 48e3, metadata: meta, compile: bg.compile, tempoSupported: true, file, timings, finished: false } });
-  let priority = null, lastSerial = 0, lastProgress = 0;
+  let lastProgress = 0;
   while (!bg.done) {
     if (cancelled) throw Error("Cancelled");
-    if (pendingPriority && pendingPriority.serial !== lastSerial) {
-      if (priority) {
-        flush(priority);
-        await destroy(priority);
-        priority = null;
-      }
-      const selected = pendingPriority;
-      lastSerial = selected.serial;
-      if (!containsRange(ranges, Math.min(selected.sample, endFrames), Math.min(endFrames, selected.sample + 7200))) priority = await restore(selected, encoding, bg);
-      continue;
-    }
-    const needed = priority && !priority.done && priority.position < Math.min(endFrames, Math.max(priority.priority.sample, playbackDemandSample) + 48e3 * 6);
-    if (needed) {
-      await step(priority);
-      if (!priority.notified && containsRange(ranges, Math.min(priority.priority.sample, endFrames), Math.min(endFrames, priority.priority.sample + 7200))) {
-        priority.notified = true;
-        postMessage({ priorityMetric: { version: priority.priority.version, sample: priority.priority.sample, restoreMillis: priority.restoreMillis, PCMGenerationMillis: performance.now() - priority.readyBegin, phase: "ready" } });
-      }
-    } else await step(bg);
+    await step(bg);
     if (performance.now() - lastProgress > 150) {
       lastProgress = performance.now();
       postMessage({ phase: "generate", progress: ranges.reduce((s, [a, b]) => s + b - a, 0) / endFrames, generatedSeconds: (ranges[0]?.[0] === 0 ? ranges[0][1] : 0) / 48e3, maxSeconds: meta.values.duration, loops: bg.loops });
     }
   }
   flush(bg);
-  if (priority) flush(priority);
   if (!containsRange(ranges, 0, endFrames)) throw Error("Final PCM cache has a missing interval");
   const shutdown = await destroy(bg);
   for (const c of [...contexts]) await destroy(c);
